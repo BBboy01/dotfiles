@@ -59,11 +59,11 @@ brew "ruby"
 brew "tree-sitter-cli"
 brew "neovim"
 brew "ollama"
-brew "opencode"
+brew "rtk" # CLI proxy that reduces LLM token consumption
 
 cask "font-hack-nerd-font"
 cask "font-cascadia-mono"
-cask "rtk" # CLI proxy that reduces LLM token consumption
+cask "opencode"
 cask "codex"
 cask "chatgpt"
 cask "claude-code"
