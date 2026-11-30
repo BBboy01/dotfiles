@@ -1150,6 +1150,18 @@ initialize_rtk_for_codex() {
 	execute_with_log rtk init -g --codex
 }
 
+install_agent_browser() {
+	if [[ ! -L "$HOME/.codex" || ! "$HOME/.codex" -ef "$DOTFILES_DIR/link/.codex" ]]; then
+		if [[ "$DRY_RUN" != "true" || "$MODULE_CONFIG" != "true" || ! -d "$DOTFILES_DIR/link/.codex" ]]; then
+			log_warn "Skipping agent-browser installation: link/.codex must be linked to ~/.codex first. Run ./setup --config before ./setup --tools."
+			return
+		fi
+	fi
+
+	log_task "Installing browser for agent-browser..."
+	execute_with_log agent-browser install
+}
+
 configure_tools_module() {
 	if [[ "$MODULE_TOOLS" != "true" ]]; then
 		log_task "Skipping developer tooling initialization (module disabled)"
@@ -1162,6 +1174,7 @@ configure_tools_module() {
 	install_rust_toolchain
 	setup_javascript_tooling
 	initialize_rtk_for_codex
+	install_agent_browser
 }
 
 run_post_install_modules() {

@@ -60,6 +60,7 @@ brew "tree-sitter-cli"
 brew "neovim"
 brew "ollama"
 brew "rtk" # CLI proxy that reduces LLM token consumption
+brew "agent-browser" # Browser automation for AI agents
 
 cask "font-hack-nerd-font"
 cask "font-cascadia-mono"
