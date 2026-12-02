@@ -69,6 +69,7 @@ cask "codex"
 cask "chatgpt"
 cask "claude-code"
 cask "anomalyco/tap/hex" # voice to text
+cask "anomalyco/tap/opentunnel" # create https url for local endpoint
 cask "ghostty"
 cask "kitty"
 cask "neovide-app"
