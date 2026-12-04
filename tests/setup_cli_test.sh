@@ -21,6 +21,7 @@ create_fixture() {
 
 	mkdir -p "$fake_dotfiles/link" "$fake_dotfiles/config"
 	cp "$ROOT_DIR/setup" "$fake_dotfiles/setup"
+	cp -R "$ROOT_DIR/lib" "$fake_dotfiles/lib"
 	chmod +x "$fake_dotfiles/setup"
 
 	printf '%s\n' "$fake_home"
@@ -61,7 +62,6 @@ assert_explicit_module_selection() {
 
 	assert_output_contains "$output" "Shell Configuration: ✅"
 	assert_output_contains "$output" "Git Configuration: ✅"
-	assert_output_contains "$output" "Skipping config linking (module disabled)"
 	if grep -F "Config Linking: ✅" <<<"$output" >/dev/null; then
 		return 1
 	fi
@@ -99,7 +99,7 @@ assert_tools_dry_run_skips_install_phase() {
 	fake_home=$(create_fixture)
 	output=$(HOME="$fake_home" bash "$fake_home/.dotfiles/setup" --dry-run --tools | strip_ansi)
 
-	assert_output_contains "$output" "Other Tools: ✅"
+	assert_output_contains "$output" "Developer Tooling: ✅"
 	if grep -F -- "Installing and configuring packages..." <<<"$output" >/dev/null; then
 		return 1
 	fi

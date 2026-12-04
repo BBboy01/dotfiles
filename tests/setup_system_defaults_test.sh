@@ -18,6 +18,7 @@ create_fixture() {
 
 	mkdir -p "$fake_dotfiles/link" "$fake_dotfiles/config" "$mock_bin"
 	cp "$ROOT_DIR/setup" "$fake_dotfiles/setup"
+	cp -R "$ROOT_DIR/lib" "$fake_dotfiles/lib"
 	chmod +x "$fake_dotfiles/setup"
 
 	cat >"$mock_bin/defaults" <<EOF
@@ -49,7 +50,17 @@ printf '\n' >> "$TMP_DIR/sudo.log"
 exit 0
 EOF
 
-	chmod +x "$mock_bin/defaults" "$mock_bin/killall" "$mock_bin/xcode-select" "$mock_bin/sudo"
+	cat >"$mock_bin/sysadminctl" <<EOF
+#!/usr/bin/env bash
+if [[ "\${2:-}" == status && -f "$TMP_DIR/screen-lock-set" ]]; then
+	printf 'screenLock delay is immediate\n'
+elif [[ "\${2:-}" == immediate ]]; then
+	touch "$TMP_DIR/screen-lock-set"
+	printf '%s\t' "\$@" >> "$TMP_DIR/screen-lock.log"
+fi
+EOF
+
+	chmod +x "$mock_bin/defaults" "$mock_bin/killall" "$mock_bin/xcode-select" "$mock_bin/sudo" "$mock_bin/sysadminctl"
 
 	printf '%s\t%s\n' "$fake_home" "$mock_bin"
 }
@@ -80,7 +91,8 @@ assert_system_defaults_are_written() {
 	assert_file_contains "$TMP_DIR/defaults.log" $'com.apple.dock\ttilesize\t-int\t48\t'
 	assert_file_contains "$TMP_DIR/defaults.log" "$expected_path_line"
 	assert_file_contains "$TMP_DIR/killall.log" $'Dock\tFinder\t'
-	assert_file_contains "$TMP_DIR/sudo.log" $'spctl\t--master-disable\t'
+	assert_file_contains "$TMP_DIR/screen-lock.log" $'-screenLock\timmediate\t-password\t-\t'
+	test -f "$TMP_DIR/screen-lock-set"
 }
 
 assert_system_defaults_are_written

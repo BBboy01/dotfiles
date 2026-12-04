@@ -169,9 +169,9 @@ should_authenticate_for_sudo() {
 keep_sudo_alive() {
 	while true; do
 		sleep 60
-		sudo -n true
+		sudo -n -v || true
 		kill -0 "$$" || exit
-	done 2>/dev/null &
+	done </dev/null >/dev/null 2>&1 &
 	SUDO_KEEPALIVE_PID=$!
 }
 
@@ -182,10 +182,17 @@ authenticate_for_system_operations() {
 
 	log_task "Authenticating for system operations (if needed)..."
 	if sudo -v; then
+		SUDO_AUTHENTICATED=true
 		keep_sudo_alive
 		log_subtask "Authentication successful"
 	else
 		log_error "Failed to authenticate. Please run the script again and enter your password when prompted."
+	fi
+
+	if [[ "$MODULE_SYSTEM" == "true" ]]; then
+		ACTIVE_MODULE=system
+		configure_screen_lock_settings
+		ACTIVE_MODULE=""
 	fi
 }
 
@@ -280,8 +287,8 @@ main() {
 	log_enabled_modules
 	authenticate_for_system_operations
 
-	if [[ "$MODULE_SYSTEM" == "true" ]]; then run_module system run_system_module; fi
 	run_homebrew_module
+	if [[ "$MODULE_SYSTEM" == "true" ]]; then run_module system run_system_module; fi
 	if [[ "$MODULE_BREW" == "true" ]]; then run_module brew install_homebrew_packages; fi
 	check_selected_commands
 	if [[ "$MODULE_CONFIG" == "true" ]]; then run_module config run_config_module; fi

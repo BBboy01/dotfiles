@@ -40,7 +40,9 @@ brew "agent-desktop"
 brew "mise"
 brew "node"
 brew "corepack"
-brew "oven-sh/bun/bun"
+brew "oven-sh/bun/bun", trusted: true
+brew "anomalyco/tap/opencode-v2", trusted: true
+brew "anomalyco/tap/opentunnel", trusted: true # create https url for local endpoint
 brew "stylua"
 brew "shfmt"
 brew "golangci-lint"
@@ -64,19 +66,17 @@ brew "agent-browser" # Browser automation for AI agents
 
 cask "font-hack-nerd-font"
 cask "font-cascadia-mono"
-cask "opencode"
 cask "codex"
 cask "chatgpt"
 cask "claude-code"
-cask "anomalyco/tap/hex" # voice to text
-cask "anomalyco/tap/opentunnel" # create https url for local endpoint
+cask "anomalyco/tap/hex", trusted: true # voice to text
 cask "tailscale-app"
 cask "ghostty"
 cask "kitty"
 cask "neovide-app"
 cask "zed"
 cask "adguard"
-cask "libracoder/kiri/kiri" # faster & lighter docker runner
+cask "libracoder/kiri/kiri", trusted: true # faster & lighter docker runner
 cask "utm" # Virtual machines
 cask "thaw"
 cask "mos" # smooth mouse scroll & reverse scroll on trackpad
@@ -84,11 +84,11 @@ cask "karabiner-elements"
 cask "raycast"
 cask "alfred"
 cask "cleanshot"
-cask "productdevbook/tap/portkiller"
+cask "productdevbook/tap/portkiller", trusted: true
 cask "clash-verge-rev"
 cask "keka"
 cask "typora"
-cask "ardia-browser/tap/ardia"
+cask "ardia-browser/tap/ardia", trusted: true
 cask "ladybird"
 cask "firefox@developer-edition"
 cask "google-chrome"
@@ -97,7 +97,6 @@ cask "blender"
 cask "adobe-creative-cloud"
 cask "hyperconnect"
 cask "pixcake"
-cask "qq"
 cask "qqmusic"
 cask "wechat"
 cask "baidunetdisk"

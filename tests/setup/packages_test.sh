@@ -28,7 +28,7 @@ assert_dry_run_post_install_modules_preview_brew_shell_and_git() {
 		printf '%s\n' \"\${#GIT_CONFIG_SETTINGS[@]}\"
 	")"
 
-	cat > "$fake_bin/fish" <<'EOF'
+	cat >"$fake_bin/fish" <<'EOF'
 #!/usr/bin/env bash
 exit 0
 EOF
@@ -46,9 +46,9 @@ EOF
 		MODULE_TOOLS=false
 		DRY_RUN=true
 		run_post_install_modules
-	" > "$output_file"
+	" >"$output_file"
 
-	strip_ansi < "$output_file" > "$stripped_output"
+	strip_ansi <"$output_file" >"$stripped_output"
 
 	assert_file_contains "$stripped_output" "Previewing post-install package configuration..."
 	assert_file_contains "$stripped_output" "Would update environment to include Homebrew in PATH"
@@ -58,7 +58,7 @@ EOF
 	assert_file_contains "$stripped_output" "Would execute: brew doctor"
 	assert_file_not_contains "$stripped_output" "Would execute: brew bundle install --file $fake_home/.dotfiles/Brewfile"
 	assert_file_contains "$stripped_output" "Would add fish to /etc/shells if needed"
-	assert_file_contains "$stripped_output" "Would execute: chsh -s $fake_bin/fish"
+	assert_file_contains "$stripped_output" "Would execute: sudo chsh -s $fake_bin/fish $(id -un)"
 	assert_file_contains "$stripped_output" "Would apply $git_config_count global Git config entries"
 	assert_file_contains "$stripped_output" "Use --dry-run --verbose to expand every Git config command"
 	assert_file_not_contains "$stripped_output" "Would execute: git config --global core.editor nvim"
@@ -82,9 +82,9 @@ assert_dry_run_verbose_brew_preview_expands_brewfile_entries() {
 		DRY_RUN=true
 		VERBOSE=true
 		install_homebrew_packages
-	" > "$output_file"
+	" >"$output_file"
 
-	strip_ansi < "$output_file" > "$stripped_output"
+	strip_ansi <"$output_file" >"$stripped_output"
 
 	assert_file_contains "$stripped_output" "Would install formula: git"
 	assert_file_contains "$stripped_output" "Would install cask: ghostty"
@@ -107,9 +107,9 @@ assert_dry_run_verbose_git_preview_expands_commands() {
 		DRY_RUN=true
 		VERBOSE=true
 		configure_git_module
-	" > "$output_file"
+	" >"$output_file"
 
-	strip_ansi < "$output_file" > "$stripped_output"
+	strip_ansi <"$output_file" >"$stripped_output"
 
 	assert_file_contains "$stripped_output" "Would execute: git config --global core.editor nvim"
 	assert_file_contains "$stripped_output" "Would execute: git config --global diff.tool difftastic"
@@ -190,6 +190,9 @@ assert_configure_shell_module_skips_chsh_when_shell_matches() {
 		grep() {
 			return 0
 		}
+		dscl() {
+			printf 'UserShell: /opt/homebrew/bin/fish\n'
+		}
 		log_task() {
 			printf 'task %s\n' \"\$*\" >> \"\$LOG_FILE\"
 		}
@@ -203,11 +206,11 @@ assert_configure_shell_module_skips_chsh_when_shell_matches() {
 		configure_shell_module
 	"
 
-	strip_ansi < "$log_file" > "$stripped_log_file"
+	strip_ansi <"$log_file" >"$stripped_log_file"
 
 	assert_file_contains "$stripped_log_file" "subtask Fish shell already in "
 	assert_file_contains "$stripped_log_file" "/etc/shells"
 	assert_file_contains "$stripped_log_file" "subtask Default shell already set to "
 	assert_file_contains "$stripped_log_file" "/opt/homebrew/bin/fish"
-	assert_file_not_contains "$stripped_log_file" "exec chsh -s /opt/homebrew/bin/fish"
+	assert_file_not_contains "$stripped_log_file" "exec sudo chsh -s /opt/homebrew/bin/fish"
 }

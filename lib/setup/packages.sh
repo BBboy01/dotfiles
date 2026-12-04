@@ -12,6 +12,12 @@ apply_git_config_entries() {
 }
 
 run_homebrew_module() {
+	local install_script=""
+	local HOMEBREW_SUDO_CHECKED="${HOMEBREW_SUDO_CHECKED:-}"
+	if [[ "$SUDO_AUTHENTICATED" == "true" ]]; then
+		export HOMEBREW_SUDO_CHECKED=1
+	fi
+
 	if [[ "$MODULE_BREW" != "true" ]]; then
 		log_main "Skipping Homebrew installation (module disabled)"
 		return
@@ -24,7 +30,7 @@ run_homebrew_module() {
 		else
 			log_preview "Would install Homebrew"
 			log_preview \
-				"Would execute: ${COLOR_CMD}/bin/bash -c \"\$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)\"${COLOR_RESET}"
+				"Would execute: ${COLOR_CMD}NONINTERACTIVE=1 /bin/bash -c \"\$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)\"${COLOR_RESET}"
 		fi
 		log_task "Homebrew PATH configuration handled via Fish configuration in config/fish/conf.d/path.fish"
 		return
@@ -32,7 +38,10 @@ run_homebrew_module() {
 
 	if ! command -v brew >/dev/null 2>&1; then
 		log_task "Installing Homebrew"
-		if ! /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"; then
+		if ! install_script="$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"; then
+			log_error "Unable to download Homebrew installer, script abort!"
+		fi
+		if ! NONINTERACTIVE=1 /bin/bash -c "$install_script"; then
 			log_error "Unable to install Homebrew, script abort!"
 		fi
 	else
@@ -50,6 +59,12 @@ install_homebrew_packages() {
 	local brewfile_path="$DOTFILES_DIR/Brewfile"
 	local formula_count=""
 	local cask_count=""
+	local HOMEBREW_SUDO_CHECKED="${HOMEBREW_SUDO_CHECKED:-}"
+
+	# Homebrew's internal check otherwise invalidates the sudo session prepared by setup.
+	if [[ "$SUDO_AUTHENTICATED" == "true" ]]; then
+		export HOMEBREW_SUDO_CHECKED=1
+	fi
 
 	if [[ "$MODULE_BREW" != "true" ]]; then
 		log_task "Skipping Homebrew packages installation (module disabled)"
@@ -89,6 +104,7 @@ install_homebrew_packages() {
 configure_shell_module() {
 	local fish_bin=""
 	local current_shell=""
+	local user_name=""
 
 	if [[ "$MODULE_SHELL" != "true" ]]; then
 		log_task "Skipping fish shell configuration (module disabled)"
@@ -119,14 +135,15 @@ configure_shell_module() {
 		log_subtask "Fish shell already in ${COLOR_PATH}/etc/shells${COLOR_RESET}"
 	fi
 
-	current_shell="${SHELL:-}"
+	user_name="$(id -un)"
+	current_shell="$(dscl . -read "/Users/$user_name" UserShell | awk '{print $2}')"
 	if [[ "$current_shell" == "$fish_bin" ]]; then
 		log_subtask "Default shell already set to ${COLOR_PATH}${fish_bin}${COLOR_RESET}"
 		return
 	fi
 
-	log_subtask "Changing default shell to fish (password may be required)..."
-	execute_with_log chsh -s "$fish_bin"
+	log_subtask "Changing default shell to fish..."
+	execute_with_log sudo chsh -s "$fish_bin" "$user_name"
 }
 
 configure_git_module() {

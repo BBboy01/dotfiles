@@ -47,6 +47,7 @@ MODULE_STATE_GIT="pending"
 MODULE_STATE_TOOLS="pending"
 ACTIVE_MODULE=""
 SUDO_KEEPALIVE_PID=""
+SUDO_AUTHENTICATED=false
 
 readonly -a SYSTEM_DEFAULTS=(
 	$'-g\t_HIHideMenuBar\t-bool\ttrue'

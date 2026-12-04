@@ -5,11 +5,13 @@ Personal macOS configuration for Fish, Git, developer tools, and system preferen
 ## Installation
 
 ```bash
-git clone https://github.com/BBoyy01/dotfiles
+git clone https://github.com/BBboy01/dotfiles
 bash dotfiles/setup
 ```
 
-Changing system settings and the default shell may require your password.
+When `--system`, `--brew`, or `--shell` is enabled, setup validates administrator access before installing software or applying settings. A full setup can request your password twice at the beginning: once for `sudo`, and once for the screen-lock policy if it is not already set to require the password immediately. The script keeps the validated `sudo` session alive for subsequent system, Homebrew, and shell commands; it does not save your password or change `sudoers`. `--dry-run` never requests authentication.
+
+Homebrew's installer runs without additional confirmation prompts. Reusing authentication relies on Homebrew's internal `HOMEBREW_SUDO_CHECKED` marker, scoped to its installation functions, so future Homebrew changes may require adjustments. Application-specific sign-ins, installer dialogs, and macOS privacy approvals may still need interaction.
 
 ## Usage
 
@@ -30,12 +32,29 @@ Use `--dry-run` to preview changes without applying them. Add `--verbose` for de
 
 **Example:** `./setup --git --shell` configures only Git and Fish.
 
+## Authentication Verification
+
+Run `bash tests/setup_auth_test.sh` for isolated authentication regression tests.
+
+With Homebrew already installed, run `bash tests/setup_auth_live_test.sh` in a separate interactive terminal to test real `sudo` and Homebrew authorization. It first checks that Homebrew rejects an unauthenticated command, then requests one password and runs harmless commands through Homebrew's cask installer, checking authorization again after 370 seconds. It does not install packages or change system settings. The check invalidates the terminal's cached `sudo` authorization when it finishes. A complete first-time setup needs a clean macOS VM in addition to this probe.
+
+## Homebrew Sources
+
+Official Homebrew formulae and casks are trusted automatically. Third-party entries in `Brewfile` declare trust individually, for example:
+
+```ruby
+brew "oven-sh/bun/bun", trusted: true
+cask "anomalyco/tap/hex", trusted: true
+```
+
+This trusts the named package definition rather than every current and future entry in its tap. See [Homebrew tap trust](https://docs.brew.sh/Tap-Trust).
+
 ## Configuration
 
 <details>
 <summary><strong>System Settings</strong> (<code>--system</code>)</summary>
 
-Install Command Line Tools through `xcode-select --install` when needed. This does not install the full Xcode application.
+When Homebrew is missing and `--brew` is enabled, its installer runs first and handles Command Line Tools installation. Otherwise, use `xcode-select --install` when needed. This does not install the full Xcode application.
 
 **Menu Bar and Appearance**
 
@@ -184,7 +203,7 @@ Conflicting targets are backed up alongside the original as `<name>.backup.<time
 <summary><strong>Shell</strong> (<code>--shell</code>)</summary>
 
 - Add the Fish path to `/etc/shells`.
-- Set Fish as the default shell through `chsh -s`.
+- Read the account's current login shell and use `sudo chsh -s` for that user only when a change is needed.
 
 </details>
 
