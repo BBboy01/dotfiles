@@ -45,12 +45,15 @@ EOF
 		MODULE_GIT=true
 		MODULE_TOOLS=false
 		DRY_RUN=true
+		SETUP_STAGE_TOTAL=3
 		run_post_install_modules
 	" >"$output_file"
 
 	strip_ansi <"$output_file" >"$stripped_output"
 
-	assert_file_contains "$stripped_output" "Previewing post-install package configuration..."
+	assert_file_contains "$stripped_output" "[1/3] Homebrew & Apps"
+	assert_file_contains "$stripped_output" "[2/3] Shell Configuration"
+	assert_file_contains "$stripped_output" "[3/3] Git Configuration"
 	assert_file_contains "$stripped_output" "Would update environment to include Homebrew in PATH"
 	assert_file_contains "$stripped_output" "Would install $brew_formula_count Homebrew formulae and $brew_cask_count casks from $ROOT_DIR/Brewfile"
 	assert_file_contains "$stripped_output" "Use --dry-run --verbose to expand Brewfile entries"

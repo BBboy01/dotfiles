@@ -91,7 +91,7 @@ apply_pmset_entries() {
 		if pmset_supports_setting "${scope}" "${setting}"; then
 			execute_with_log sudo pmset "${scope}" "${setting}" "${value}"
 		else
-			log_warn "Skipping unsupported power setting: ${setting}"
+			log_skip "Skipping unsupported power setting: ${setting}"
 		fi
 	done
 }
@@ -140,7 +140,7 @@ configure_startup_sound() {
 ensure_xcode_command_line_tools() {
 	if [[ "$DRY_RUN" == "true" ]]; then
 		if xcode-select --print-path &>/dev/null; then
-			log_task "XCode Command Line Tools already installed"
+			log_detail "XCode Command Line Tools already installed"
 		else
 			log_preview "Would install XCode Command Line Tools"
 		fi
@@ -155,7 +155,7 @@ ensure_xcode_command_line_tools() {
 			log_warn "XCode Command Line Tools install failed to initiate"
 		fi
 	else
-		log_task "XCode Command Line Tools already installed"
+		log_detail "XCode Command Line Tools already installed"
 	fi
 }
 
@@ -189,13 +189,13 @@ apply_system_defaults() {
 
 run_system_module() {
 	if [[ "$MODULE_SYSTEM" != "true" ]]; then
-		log_main "Skipping macOS system defaults configuration (module disabled)"
+		log_detail "Skipping macOS system defaults configuration (module disabled)"
 		return
 	fi
 
-	log_main "Installing XCode Command Line Tools if needed..."
+	log_task "Checking XCode Command Line Tools..."
 	ensure_xcode_command_line_tools
 
-	log_main "Configuring system settings..."
+	log_task "Applying macOS system defaults..."
 	apply_system_defaults
 }

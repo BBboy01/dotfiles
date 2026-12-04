@@ -1,49 +1,84 @@
 #!/usr/bin/env bash
 
+log_line() {
+	local level="$1"
+	shift
+	local label_color="$COLOR_MUTED"
+	local text_color="$COLOR_RESET"
+	case "$level" in
+	RUN | AUTH) label_color="$COLOR_MAIN" ;;
+	WARN) label_color="$COLOR_WARNING" ;;
+	FAIL) label_color="$COLOR_ERROR" ;;
+	INFO | CMD) text_color="$COLOR_MUTED" ;;
+	esac
+	if [[ "$VERBOSE" == "true" ]]; then
+		printf '%b[%s]%b ' "$COLOR_MUTED" "$(date +'%H:%M:%S')" "$COLOR_RESET"
+	fi
+	printf '  %b%-9s%b  %b%b%b\n' "$label_color" "[$level]" "$COLOR_RESET" "$text_color" "$*" "$COLOR_RESET"
+}
+
 log_info() {
-	printf '%b\n' \
-		"${COLOR_TIMESTAMP}[$(date +'%Y-%m-%d %H:%M:%S')]${COLOR_RESET} ${COLOR_INFO}INFO${COLOR_RESET}    $*"
+	log_line INFO "$*"
+}
+
+record_setup_note() {
+	SETUP_NOTES[SETUP_NOTE_COUNT]="$*"
+	SETUP_NOTE_COUNT=$((SETUP_NOTE_COUNT + 1))
 }
 
 log_warn() {
-	printf '%b\n' \
-		"${COLOR_TIMESTAMP}[$(date +'%Y-%m-%d %H:%M:%S')]${COLOR_RESET} ${COLOR_WARNING}⚠️ ${COLOR_RESET} $*"
+	log_line WARN "$*"
+	record_setup_note "WARN $(module_label "${ACTIVE_MODULE:-setup}"): $*"
+}
+
+log_skip() {
+	log_line SKIP "$*"
+	record_setup_note "SKIP $(module_label "${ACTIVE_MODULE:-setup}"): $*"
 }
 
 log_error() {
-	printf '%b\n' \
-		"${COLOR_TIMESTAMP}[$(date +'%Y-%m-%d %H:%M:%S')]${COLOR_RESET} ${COLOR_ERROR}❌${COLOR_RESET}   $*" \
-		>&2
-	if [[ -n "$ACTIVE_MODULE" ]]; then
-		set_module_state "$ACTIVE_MODULE" failed
-		log_warn "Module failed: $ACTIVE_MODULE"
+	log_line FAIL "$*" >&2
+	report_setup_failure 1
+}
+
+log_detail() {
+	if [[ "$VERBOSE" == "true" ]]; then
+		log_line CMD "$*"
 	fi
-	exit 1
 }
 
 log_main() {
-	printf '%b\n' \
-		"${COLOR_TIMESTAMP}[$(date +'%Y-%m-%d %H:%M:%S')]${COLOR_RESET} ${COLOR_MAIN}⚙️ ${COLOR_RESET}    ${INDENT_LVL0}$*"
+	printf '\n%b\n' "${COLOR_MAIN}$*${COLOR_RESET}"
 }
 
 log_task() {
-	printf '%b\n' \
-		"${COLOR_TIMESTAMP}[$(date +'%Y-%m-%d %H:%M:%S')]${COLOR_RESET} ${COLOR_TASK}📋${COLOR_RESET}    ${INDENT_LVL1}$*"
+	ACTIVE_TASK="$*"
+	ACTIVE_COMMAND=""
+	log_line RUN "$*"
 }
 
 log_subtask() {
-	printf '%b\n' \
-		"${COLOR_TIMESTAMP}[$(date +'%Y-%m-%d %H:%M:%S')]${COLOR_RESET} ${COLOR_TASK}📝${COLOR_RESET}     ${INDENT_LVL2}$*"
+	log_info "$*"
 }
 
 log_status() {
-	printf '%b\n' \
-		"${COLOR_TIMESTAMP}[$(date +'%Y-%m-%d %H:%M:%S')]${COLOR_RESET} ${COLOR_STATUS}✅${COLOR_RESET}  ${INDENT_LVL3}$*"
+	log_line OK "$*"
 }
 
 log_preview() {
-	printf '%b\n' \
-		"${COLOR_TIMESTAMP}[$(date +'%Y-%m-%d %H:%M:%S')]${COLOR_RESET} ${COLOR_STATUS}PREVIEW${COLOR_RESET} ${INDENT_LVL2}$*"
+	log_line PREVIEW "$*"
+}
+
+module_label() {
+	case "$1" in
+	system) printf 'macOS System Defaults' ;;
+	brew) printf 'Homebrew & Apps' ;;
+	config) printf 'Config Linking' ;;
+	shell) printf 'Shell Configuration' ;;
+	git) printf 'Git Configuration' ;;
+	tools) printf 'Developer Tooling' ;;
+	*) printf 'Setup' ;;
+	esac
 }
 
 log_manual_confirmation_section() {
@@ -125,12 +160,17 @@ execute_with_log() {
 	local cmd="$1"
 	shift
 	local rendered_command=""
+	local exit_code=0
 
 	rendered_command="$(render_command "$cmd" "$@")"
 
 	if [[ "$DRY_RUN" != "true" ]]; then
-		log_task "EXECUTING: ${COLOR_CMD}${rendered_command}${COLOR_RESET}"
+		ACTIVE_COMMAND="$rendered_command"
+		log_detail "$rendered_command"
 		"$cmd" "$@"
+		exit_code=$?
+		ACTIVE_COMMAND=""
+		return "$exit_code"
 	else
 		log_preview "Would execute: ${COLOR_CMD}${rendered_command}${COLOR_RESET}"
 	fi
@@ -155,6 +195,16 @@ run_module() {
 	local module_name="$1"
 	shift
 	ACTIVE_MODULE="$module_name"
+	ACTIVE_TASK=""
+	ACTIVE_COMMAND=""
+	local module_started=$SECONDS
+	if [[ "$module_name" == brew ]]; then
+		module_started=$((module_started - BREW_PREPARATION_SECONDS))
+	fi
+	local label=""
+	label="$(module_label "$module_name")"
+	SETUP_STAGE_INDEX=$((SETUP_STAGE_INDEX + 1))
+	log_main "[$SETUP_STAGE_INDEX/$SETUP_STAGE_TOTAL] $label"
 	"$@"
 	# Helpers can mark a module partial when an optional step was skipped.
 	local state_var=""
@@ -166,7 +216,10 @@ run_module() {
 			set_module_state "$module_name" completed
 		fi
 	fi
+	log_summary_module "$label" true "${!state_var}" "$((SECONDS - module_started))s"
 	ACTIVE_MODULE=""
+	ACTIVE_TASK=""
+	ACTIVE_COMMAND=""
 }
 
 require_command() {
@@ -209,9 +262,18 @@ cleanup_setup() {
 
 report_setup_failure() {
 	local exit_code="$1"
+	# Bash 3.2 also inherits ERR inside optional command-substitution probes.
+	if [[ "$BASH_SUBSHELL" -gt 0 ]]; then exit "$exit_code"; fi
+	if [[ "$FAILURE_REPORTED" == "true" ]]; then exit "$exit_code"; fi
+	FAILURE_REPORTED=true
+	trap - ERR
 	if [[ -n "$ACTIVE_MODULE" ]]; then
 		set_module_state "$ACTIVE_MODULE" failed
-		log_warn "Module failed: $ACTIVE_MODULE (exit $exit_code)"
 	fi
+	printf '\n' >&2
+	log_line FAIL "Setup stopped (exit $exit_code)" >&2
+	if [[ -n "$ACTIVE_TASK" ]]; then log_info "Task: $ACTIVE_TASK"; fi
+	if [[ -n "$ACTIVE_COMMAND" ]]; then log_info "Command: $ACTIVE_COMMAND"; fi
+	print_setup_summary
 	exit "$exit_code"
 }

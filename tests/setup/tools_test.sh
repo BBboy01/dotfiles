@@ -16,7 +16,7 @@ assert_dry_run_tools_module_reports_preview_steps() {
 	HOME="$fake_home" PATH="/usr/bin:/bin" bash "$fake_dotfiles/setup" --tools --dry-run > "$output_file"
 	strip_ansi < "$output_file" > "$stripped_output"
 
-	assert_file_contains "$stripped_output" "Previewing post-install package configuration..."
+	assert_file_contains "$stripped_output" "[1/1] Developer Tooling"
 	assert_file_contains "$stripped_output" "Downloading neovim config..."
 	assert_file_contains "$stripped_output" "Installing Tmux Plugin Manager..."
 	assert_file_contains "$stripped_output" "Installing tmux plugins from "
@@ -99,8 +99,8 @@ assert_install_neovim_config_skips_existing_target() {
 		log_subtask() {
 			printf 'subtask %s\n' \"\$*\" >> \"\$LOG_FILE\"
 		}
-		log_warn() {
-			printf 'warn %s\n' \"\$*\" >> \"\$LOG_FILE\"
+		log_skip() {
+			printf 'skip %s\n' \"\$*\" >> \"\$LOG_FILE\"
 		}
 		git() {
 			printf 'git %s\n' \"\$*\" >> \"\$LOG_FILE\"
@@ -110,7 +110,7 @@ assert_install_neovim_config_skips_existing_target() {
 
 	strip_ansi < "$log_file" > "$stripped_log_file"
 
-	assert_file_contains "$stripped_log_file" "warn Neovim config already exists at "
+	assert_file_contains "$stripped_log_file" "skip Neovim config already exists at "
 	assert_file_contains "$stripped_log_file" "$fake_home/.config/nvim"
 	assert_file_contains "$stripped_log_file" "skipping clone."
 	assert_file_not_contains "$stripped_log_file" "git clone"
@@ -152,8 +152,8 @@ assert_install_tmux_plugin_manager_skips_existing_target() {
 		log_subtask() {
 			printf 'subtask %s\n' \"\$*\" >> \"\$LOG_FILE\"
 		}
-		log_warn() {
-			printf 'warn %s\n' \"\$*\" >> \"\$LOG_FILE\"
+		log_skip() {
+			printf 'skip %s\n' \"\$*\" >> \"\$LOG_FILE\"
 		}
 		git() {
 			printf 'git %s\n' \"\$*\" >> \"\$LOG_FILE\"
@@ -163,7 +163,7 @@ assert_install_tmux_plugin_manager_skips_existing_target() {
 
 	strip_ansi < "$log_file" > "$stripped_log_file"
 
-	assert_file_contains "$stripped_log_file" "warn Tmux Plugin Manager already exists at "
+	assert_file_contains "$stripped_log_file" "skip Tmux Plugin Manager already exists at "
 	assert_file_contains "$stripped_log_file" "$fake_home/.tmux/plugins/tpm"
 	assert_file_contains "$stripped_log_file" "skipping clone."
 	assert_file_not_contains "$stripped_log_file" "git clone https://github.com/tmux-plugins/tpm $fake_home/.tmux/plugins/tpm"
@@ -197,7 +197,7 @@ EOF
 
 	assert_file_contains "$stripped_log_file" "Installing tmux plugins from "
 	assert_file_contains "$stripped_log_file" "$fake_home/.tmux/plugins/tpm/bin/install_plugins"
-	assert_file_contains "$stripped_log_file" "EXECUTING: $fake_home/.tmux/plugins/tpm/bin/install_plugins"
+	assert_file_not_contains "$stripped_log_file" "EXECUTING:"
 	assert_file_contains "$call_log_file" "install_plugins "
 }
 
@@ -243,7 +243,7 @@ EOF
 
 	assert_file_contains "$stripped_log_file" "rustup already available at "
 	assert_file_contains "$stripped_log_file" "$fake_bin/rustup"
-	assert_file_contains "$stripped_log_file" "EXECUTING: $fake_bin/rustup default stable"
+	assert_file_not_contains "$stripped_log_file" "EXECUTING:"
 	assert_file_contains "$call_log_file" "rustup default stable"
 	assert_file_not_contains "$call_log_file" "curl-called"
 	assert_file_not_contains "$call_log_file" "sh-called"
@@ -290,7 +290,7 @@ EOF
 
 	assert_file_contains "$stripped_log_file" "Installing rustup via the official installer..."
 	assert_file_contains "$stripped_log_file" "Using rustup at $fake_home/.cargo/bin/rustup"
-	assert_file_contains "$stripped_log_file" "EXECUTING: $fake_home/.cargo/bin/rustup default stable"
+	assert_file_not_contains "$stripped_log_file" "EXECUTING:"
 	assert_file_contains "$call_log_file" "curl --proto =https --tlsv1.2 -sSf https://sh.rustup.rs"
 	assert_file_contains "$call_log_file" "sh -s -- -y --no-modify-path"
 	assert_file_contains "$call_log_file" "rustup default stable"

@@ -43,7 +43,7 @@ assert_config_is_repeatable_and_preserves_conflicts() {
 	HOME="$fixture_home" bash "$fixture_home/.dotfiles/setup" --config > "$TMP_DIR/repeat-second.log"
 	cmp "$fixture_home/.ssh/config" "$TMP_DIR/ssh-once"
 	test "$(find "$fixture_home/.config" -maxdepth 1 -name 'nvim.backup.*' | wc -l | tr -d ' ')" = 1
-	assert_file_contains "$TMP_DIR/repeat-second.log" 'Already linked:'
+	assert_file_contains "$TMP_DIR/repeat-second.log" 'Config: 0 linked, 2 already linked, 0 backed up'
 	assert_file_contains "$fixture_home/.ssh/config" 'HostName example.org'
 	assert_file_contains "$fixture_home/.ssh/config.d/dotfiles.conf" 'ServerAliveInterval 30'
 }
@@ -103,7 +103,7 @@ assert_module_failure_is_reported() {
 	" > "$TMP_DIR/module-failure.log" 2>&1; then
 		return 1
 	fi
-	assert_file_contains "$TMP_DIR/module-failure.log" 'Module failed: system'
+	assert_file_contains "$TMP_DIR/module-failure.log" 'macOS System Defaults: failed'
 }
 
 assert_partial_tools_summary() {

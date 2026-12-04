@@ -11,7 +11,7 @@ backup_existing_target() {
 			suffix=$((suffix + 1))
 			backup_path="${target_item}.backup.$(date +%Y%m%d%H%M%S).${suffix}"
 		done
-		log_subtask "Backing up ${COLOR_PATH}${target_item}${COLOR_RESET} to ${COLOR_PATH}${backup_path}${COLOR_RESET}"
+		log_detail "Backing up ${COLOR_PATH}${target_item}${COLOR_RESET} to ${COLOR_PATH}${backup_path}${COLOR_RESET}"
 		execute_with_log mv "$target_item" "$backup_path"
 	fi
 }
@@ -25,6 +25,7 @@ symlink_first_level_items() {
 	local item=""
 	local item_name=""
 	local target_item=""
+	local linked_count=0 already_linked_count=0 backup_count=0
 
 	if [[ "$DRY_RUN" != "true" ]]; then
 		if [[ "$should_create_target_dir" == "true" ]]; then
@@ -47,15 +48,20 @@ symlink_first_level_items() {
 			item_name="$(basename "$item")"
 			target_item="${target_dir}/${item_name}"
 			if [[ -L "$target_item" && "$target_item" -ef "$item" ]]; then
-				log_subtask "Already linked: ${COLOR_PATH}${target_item}${COLOR_RESET}"
+				log_detail "Already linked: ${COLOR_PATH}${target_item}${COLOR_RESET}"
+				already_linked_count=$((already_linked_count + 1))
 				continue
+			fi
+			if [[ -e "$target_item" || -L "$target_item" ]]; then
+				backup_count=$((backup_count + 1))
 			fi
 			backup_existing_target "$target_item"
 
 			if [[ "$DRY_RUN" != "true" ]]; then
-				log_task \
+				log_detail \
 					"Creating symlink: ${COLOR_PATH}${item}${COLOR_RESET} ${COLOR_ARROW}->${COLOR_RESET} ${COLOR_PATH}${target_item}${COLOR_RESET}"
 				execute_with_log ln -s "$item" "$target_item"
+				linked_count=$((linked_count + 1))
 			else
 				if [[ "$VERBOSE" != "true" ]]; then continue; fi
 				log_preview \
@@ -65,6 +71,9 @@ symlink_first_level_items() {
 			log_warn "${source_label} source does not exist: ${COLOR_PATH}${item}${COLOR_RESET}"
 		fi
 	done < <(find "$source_dir" -mindepth 1 -maxdepth 1 -print0)
+	if [[ "$DRY_RUN" != "true" ]]; then
+		log_status "${source_label}: $linked_count linked, $already_linked_count already linked, $backup_count backed up"
+	fi
 }
 
 configure_ssh_settings() {
@@ -98,7 +107,7 @@ Host *
   IdentityFile ~/.ssh/key
 EOF
 
-	log_subtask "Setting permissions for SSH config..."
+	log_detail "Setting permissions for SSH config..."
 	chmod 600 "$ssh_config_path"
 	chmod 600 "$ssh_fragment_path"
 }
@@ -123,16 +132,16 @@ configure_login_settings() {
 
 run_config_module() {
 	if [[ "$MODULE_CONFIG" != "true" ]]; then
-		log_main "Skipping config linking (module disabled)"
+		log_detail "Skipping config linking (module disabled)"
 		return
 	fi
 
-	log_main "Creating config symlinks..."
+	log_task "Linking configuration files..."
 	symlink_first_level_items "$DOTFILES_DIR/config" "$CONFIG_PATH" "Config" "true"
 
-	log_main "Creating dotfile symlinks..."
+	log_task "Linking dotfiles..."
 	symlink_first_level_items "$DOTFILES_DIR/link" "$HOME" "Link" "false"
 
-	log_main "Configuring login settings..."
+	log_detail "Configuring login settings..."
 	configure_login_settings
 }

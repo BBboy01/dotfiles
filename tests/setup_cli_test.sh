@@ -60,9 +60,9 @@ assert_explicit_module_selection() {
 	fake_home=$(create_fixture)
 	output=$(HOME="$fake_home" bash "$fake_home/.dotfiles/setup" --dry-run --shell --git | strip_ansi)
 
-	assert_output_contains "$output" "Shell Configuration: ✅"
-	assert_output_contains "$output" "Git Configuration: ✅"
-	if grep -F "Config Linking: ✅" <<<"$output" >/dev/null; then
+	assert_output_contains "$output" "[1/2] Shell Configuration"
+	assert_output_contains "$output" "[2/2] Git Configuration"
+	if grep -F "Config Linking" <<<"$output" >/dev/null; then
 		return 1
 	fi
 }
@@ -99,7 +99,8 @@ assert_tools_dry_run_skips_install_phase() {
 	fake_home=$(create_fixture)
 	output=$(HOME="$fake_home" bash "$fake_home/.dotfiles/setup" --dry-run --tools | strip_ansi)
 
-	assert_output_contains "$output" "Developer Tooling: ✅"
+	assert_output_contains "$output" "[1/1] Developer Tooling"
+	assert_output_contains "$output" "Developer Tooling (partial)"
 	if grep -F -- "Installing and configuring packages..." <<<"$output" >/dev/null; then
 		return 1
 	fi

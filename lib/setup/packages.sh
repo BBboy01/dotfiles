@@ -19,20 +19,20 @@ run_homebrew_module() {
 	fi
 
 	if [[ "$MODULE_BREW" != "true" ]]; then
-		log_main "Skipping Homebrew installation (module disabled)"
+		log_detail "Skipping Homebrew installation (module disabled)"
 		return
 	fi
 
-	log_main "Installing Homebrew if needed..."
+	log_task "Preparing Homebrew..."
 	if [[ "$DRY_RUN" == "true" ]]; then
 		if command -v brew >/dev/null 2>&1; then
-			log_task "Homebrew already installed"
+			log_info "Homebrew already installed"
 		else
 			log_preview "Would install Homebrew"
 			log_preview \
 				"Would execute: ${COLOR_CMD}NONINTERACTIVE=1 /bin/bash -c \"\$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)\"${COLOR_RESET}"
 		fi
-		log_task "Homebrew PATH configuration handled via Fish configuration in config/fish/conf.d/path.fish"
+		log_detail "Homebrew PATH configuration handled via Fish configuration in config/fish/conf.d/path.fish"
 		return
 	fi
 
@@ -45,10 +45,10 @@ run_homebrew_module() {
 			log_error "Unable to install Homebrew, script abort!"
 		fi
 	else
-		log_task "Homebrew already installed"
+		log_info "Homebrew already installed"
 	fi
 
-	log_task "Homebrew PATH configuration handled via Fish configuration in config/fish/conf.d/path.fish"
+	log_detail "Homebrew PATH configuration handled via Fish configuration in config/fish/conf.d/path.fish"
 }
 
 eval_homebrew_shellenv() {
@@ -67,19 +67,19 @@ install_homebrew_packages() {
 	fi
 
 	if [[ "$MODULE_BREW" != "true" ]]; then
-		log_task "Skipping Homebrew packages installation (module disabled)"
+		log_detail "Skipping Homebrew packages installation (module disabled)"
 		return
 	fi
 
 	if [[ "$DRY_RUN" != "true" ]]; then
-		log_task "Updating environment to include Homebrew in PATH..."
+		log_detail "Updating environment to include Homebrew in PATH..."
 		eval_homebrew_shellenv
 	else
 		log_preview "Would update environment to include Homebrew in PATH"
 	fi
 
 	log_task "Installing Homebrew packages..."
-	log_subtask "Using Brewfile: ${COLOR_PATH}${brewfile_path}${COLOR_RESET}"
+	log_detail "Using Brewfile: ${COLOR_PATH}${brewfile_path}${COLOR_RESET}"
 	if [[ "$DRY_RUN" == "true" ]]; then
 		if [[ "$VERBOSE" == "true" ]]; then
 			preview_brewfile_entries "$brewfile_path"
@@ -96,6 +96,7 @@ install_homebrew_packages() {
 
 	log_task "Cleaning up Homebrew..."
 	execute_with_log brew cleanup
+	log_task "Checking Homebrew..."
 	if ! execute_with_log brew doctor; then
 		log_warn "Homebrew doctor reported issues; continuing setup."
 	fi
@@ -107,7 +108,7 @@ configure_shell_module() {
 	local user_name=""
 
 	if [[ "$MODULE_SHELL" != "true" ]]; then
-		log_task "Skipping fish shell configuration (module disabled)"
+		log_detail "Skipping fish shell configuration (module disabled)"
 		return
 	fi
 
@@ -148,7 +149,7 @@ configure_shell_module() {
 
 configure_git_module() {
 	if [[ "$MODULE_GIT" != "true" ]]; then
-		log_task "Skipping Git configuration (module disabled)"
+		log_detail "Skipping Git configuration (module disabled)"
 		return
 	fi
 

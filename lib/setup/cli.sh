@@ -121,43 +121,27 @@ parse_args() {
 	done
 }
 
-enable_verbose_tracing() {
-	if [[ "$VERBOSE" == "true" && "$DRY_RUN" != "true" ]]; then
-		set -x
-	fi
-}
-
 log_execution_mode() {
 	if [[ "$DRY_RUN" == "true" && "$VERBOSE" == "true" ]]; then
-		log_task "Execution mode: DRY RUN with VERBOSE output - no changes will be made"
+		log_info "Execution mode: DRY RUN with VERBOSE output - no changes will be made"
 	elif [[ "$DRY_RUN" == "true" ]]; then
-		log_task "Execution mode: DRY RUN - no changes will be made"
+		log_info "Execution mode: DRY RUN - no changes will be made"
 	elif [[ "$VERBOSE" == "true" ]]; then
-		log_task "Execution mode: VERBOSE - detailed output will be shown"
-	else
-		log_task "Execution mode: NORMAL - standard output"
-	fi
-
-	enable_verbose_tracing
-}
-
-log_enabled_module() {
-	local module_name="$1"
-	local enabled="$2"
-
-	if [[ "$enabled" == "true" ]]; then
-		log_subtask "${module_name}: ${COLOR_GREEN}✅${COLOR_RESET}"
+		log_info "Execution mode: VERBOSE - detailed output will be shown"
 	fi
 }
 
 log_enabled_modules() {
-	log_task "Enabled modules:"
-	log_enabled_module "macOS System Defaults" "$MODULE_SYSTEM"
-	log_enabled_module "Config Linking" "$MODULE_CONFIG"
-	log_enabled_module "Homebrew & Apps" "$MODULE_BREW"
-	log_enabled_module "Shell Configuration" "$MODULE_SHELL"
-	log_enabled_module "Git Configuration" "$MODULE_GIT"
-	log_enabled_module "Developer Tooling" "$MODULE_TOOLS"
+	local module="" enabled_var="" label="" selected=""
+	for module in system brew config shell git tools; do
+		enabled_var="MODULE_$(printf '%s' "$module" | tr '[:lower:]' '[:upper:]')"
+		if [[ "${!enabled_var}" == "true" ]]; then
+			label="$(module_label "$module")"
+			selected+="${selected:+, }$label"
+			SETUP_STAGE_TOTAL=$((SETUP_STAGE_TOTAL + 1))
+		fi
+	done
+	log_info "Selected modules: $selected"
 }
 
 should_authenticate_for_sudo() {
@@ -180,17 +164,19 @@ authenticate_for_system_operations() {
 		return
 	fi
 
-	log_task "Authenticating for system operations (if needed)..."
+	ACTIVE_TASK="Administrator authentication"
+	log_line AUTH "Administrator access (sudo)"
 	if sudo -v; then
 		SUDO_AUTHENTICATED=true
 		keep_sudo_alive
-		log_subtask "Authentication successful"
+		log_status "Authentication successful"
 	else
 		log_error "Failed to authenticate. Please run the script again and enter your password when prompted."
 	fi
 
 	if [[ "$MODULE_SYSTEM" == "true" ]]; then
 		ACTIVE_MODULE=system
+		log_line AUTH "Screen-lock policy (password only if a change is needed)"
 		configure_screen_lock_settings
 		ACTIVE_MODULE=""
 	fi
@@ -200,12 +186,6 @@ run_post_install_modules() {
 	if [[ "$MODULE_BREW" != "true" && "$MODULE_SHELL" != "true" &&
 		"$MODULE_GIT" != "true" && "$MODULE_TOOLS" != "true" ]]; then
 		return
-	fi
-
-	if [[ "$DRY_RUN" == "true" ]]; then
-		log_main "Previewing post-install package configuration..."
-	else
-		log_main "Installing and configuring packages..."
 	fi
 
 	if [[ "$MODULE_BREW" == "true" && "$MODULE_STATE_BREW" == "pending" ]]; then
@@ -221,13 +201,51 @@ log_summary_module() {
 	local module_name="$1"
 	local enabled="$2"
 	local state="${3:-pending}"
+	local duration="${4:-}"
+	local suffix=""
+	if [[ -n "$duration" ]]; then suffix=" ($duration)"; fi
 
 	if [[ "$enabled" == "true" ]]; then
 		if [[ "$DRY_RUN" == "true" ]]; then
-			log_subtask "PREVIEW ${module_name} (${state})"
+			log_preview "${module_name} (${state})${suffix}"
 		else
-			log_subtask "${module_name}: ${state}"
+			case "$state" in
+			completed) log_status "${module_name}: ${state}${suffix}" ;;
+			partial) log_line WARN "${module_name}: ${state}${suffix}" ;;
+			failed) log_line FAIL "${module_name}: ${state}${suffix}" ;;
+			*) log_line SKIP "${module_name}: not run" ;;
+			esac
 		fi
+	fi
+}
+
+print_setup_summary() {
+	local module="" enabled_var="" state_var="" state=""
+	local completed=0 partial=0 failed=0 pending=0 previewed=0
+	log_main "Summary ($((SECONDS - SETUP_RUN_STARTED))s)"
+	for module in system brew config shell git tools; do
+		enabled_var="MODULE_$(printf '%s' "$module" | tr '[:lower:]' '[:upper:]')"
+		if [[ "${!enabled_var}" != "true" ]]; then continue; fi
+		state_var="MODULE_STATE_$(printf '%s' "$module" | tr '[:lower:]' '[:upper:]')"
+		state="${!state_var}"
+		log_summary_module "$(module_label "$module")" true "$state"
+		case "$state" in
+		completed) completed=$((completed + 1)) ;;
+		partial) partial=$((partial + 1)) ;;
+		failed) failed=$((failed + 1)) ;;
+		previewed) previewed=$((previewed + 1)) ;;
+		*) pending=$((pending + 1)) ;;
+		esac
+	done
+	if [[ "$DRY_RUN" == "true" ]]; then
+		log_info "Result: $previewed previewed, $partial partial, $failed failed, $pending not run"
+	else
+		log_info "Result: $completed completed, $partial partial, $failed failed, $pending not run"
+	fi
+	if [[ "$SETUP_NOTE_COUNT" -gt 0 ]]; then
+		log_info "Notes:"
+		local note=""
+		for note in "${SETUP_NOTES[@]}"; do log_info "$note"; done
 	fi
 }
 
@@ -262,13 +280,7 @@ finalize_setup() {
 			fi
 		fi
 
-		log_task "Summary of executed modules:"
-		log_summary_module "macOS System Defaults" "$MODULE_SYSTEM" "$MODULE_STATE_SYSTEM"
-		log_summary_module "Config Linking" "$MODULE_CONFIG" "$MODULE_STATE_CONFIG"
-		log_summary_module "Homebrew & Apps" "$MODULE_BREW" "$MODULE_STATE_BREW"
-		log_summary_module "Shell Configuration" "$MODULE_SHELL" "$MODULE_STATE_SHELL"
-		log_summary_module "Git Configuration" "$MODULE_GIT" "$MODULE_STATE_GIT"
-		log_summary_module "Developer Tooling" "$MODULE_TOOLS" "$MODULE_STATE_TOOLS"
+		print_setup_summary
 		log_manual_steps
 	else
 		log_main "No modules were selected for execution. Use --help for usage information."
@@ -277,6 +289,7 @@ finalize_setup() {
 
 main() {
 	parse_args "$@"
+	SETUP_RUN_STARTED=$SECONDS
 	set -E
 	trap cleanup_setup EXIT
 	trap 'report_setup_failure "$?"' ERR
@@ -287,7 +300,11 @@ main() {
 	log_enabled_modules
 	authenticate_for_system_operations
 
+	ACTIVE_MODULE=brew
+	local brew_preparation_started=$SECONDS
 	run_homebrew_module
+	BREW_PREPARATION_SECONDS=$((SECONDS - brew_preparation_started))
+	ACTIVE_MODULE=""
 	if [[ "$MODULE_SYSTEM" == "true" ]]; then run_module system run_system_module; fi
 	if [[ "$MODULE_BREW" == "true" ]]; then run_module brew install_homebrew_packages; fi
 	check_selected_commands

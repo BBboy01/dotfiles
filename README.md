@@ -32,6 +32,18 @@ Use `--dry-run` to preview changes without applying them. Add `--verbose` for de
 
 **Example:** `./setup --git --shell` configures only Git and Fish.
 
+## Setup Output
+
+Each selected module has a numbered heading and reports its duration. `[RUN]` identifies the current task; `[OK]`, `[SKIP]`, `[WARN]`, and `[FAIL]` distinguish completion, expected skips, warnings, and failures. Bracketed labels are aligned with at least two spaces before their content. Headings and active tasks use blue, supporting labels and details use gray, and warning and failure labels use yellow and red. The final summary lists module results and repeats skip reasons and warnings. A `partial` module has optional steps that were not completed; an unsupported hardware setting can be skipped while the module still completes.
+
+Normal output summarizes configuration links and hides individual commands and repetitive preparation details. Use `--verbose` to show those details and timestamps, without shell tracing. Homebrew and other tools keep their live output, and password prompts continue to read from the terminal.
+
+Homebrew preparation runs before numbered modules so Command Line Tools are available for system settings. Its duration is included in the Homebrew module result.
+
+Setup writes output to the terminal without creating log files. On failure, it reports the current task, command when available, and original exit code. Use `--verbose` for troubleshooting; `--dry-run` creates no configuration files.
+
+Run `bash tests/setup_logging_test.sh` for isolated logging regression tests.
+
 ## Authentication Verification
 
 Run `bash tests/setup_auth_test.sh` for isolated authentication regression tests.

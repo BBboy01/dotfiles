@@ -2,10 +2,10 @@
 
 install_neovim_config() {
 	log_task "Downloading neovim config..."
-	log_subtask "Destination: ${COLOR_PATH}$CONFIG_PATH/nvim${COLOR_RESET}"
+	log_detail "Destination: ${COLOR_PATH}$CONFIG_PATH/nvim${COLOR_RESET}"
 
 	if [[ -e "$CONFIG_PATH/nvim" ]]; then
-		log_warn "Neovim config already exists at ${COLOR_PATH}$CONFIG_PATH/nvim${COLOR_RESET}, skipping clone."
+		log_skip "Neovim config already exists at ${COLOR_PATH}$CONFIG_PATH/nvim${COLOR_RESET}, skipping clone."
 		return
 	fi
 
@@ -14,10 +14,10 @@ install_neovim_config() {
 
 install_tmux_plugin_manager() {
 	log_task "Installing Tmux Plugin Manager..."
-	log_subtask "Destination: ${COLOR_PATH}$HOME/.tmux/plugins/tpm${COLOR_RESET}"
+	log_detail "Destination: ${COLOR_PATH}$HOME/.tmux/plugins/tpm${COLOR_RESET}"
 
 	if [[ -e "$HOME/.tmux/plugins/tpm" ]]; then
-		log_warn "Tmux Plugin Manager already exists at ${COLOR_PATH}$HOME/.tmux/plugins/tpm${COLOR_RESET}, skipping clone."
+		log_skip "Tmux Plugin Manager already exists at ${COLOR_PATH}$HOME/.tmux/plugins/tpm${COLOR_RESET}, skipping clone."
 		return
 	fi
 
@@ -76,7 +76,7 @@ install_rustup() {
 	fi
 
 	log_subtask "Installing rustup via the official installer..."
-	log_subtask \
+	log_detail \
 		"Running: ${COLOR_CMD}curl${COLOR_RESET} ${COLOR_ARG}--proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs${COLOR_RESET} | ${COLOR_CMD}sh${COLOR_RESET} ${COLOR_ARG}-s -- -y --no-modify-path${COLOR_RESET}"
 
 	if [[ "$DRY_RUN" != "true" ]]; then
@@ -115,11 +115,11 @@ install_rust_toolchain() {
 
 setup_javascript_tooling() {
 	log_task "Setting up JavaScript package management..."
-	log_subtask "Enabling mise..."
+	log_detail "Enabling mise..."
 	execute_with_log mise reshim
-	log_subtask "Enabling corepack..."
+	log_detail "Enabling corepack..."
 	execute_with_log corepack enable
-	log_subtask "Installing pnpm via corepack..."
+	log_detail "Installing pnpm via corepack..."
 	execute_with_log corepack install -g pnpm@latest
 }
 
@@ -151,7 +151,7 @@ install_agent_browser() {
 
 configure_tools_module() {
 	if [[ "$MODULE_TOOLS" != "true" ]]; then
-		log_task "Skipping developer tooling initialization (module disabled)"
+		log_detail "Skipping developer tooling initialization (module disabled)"
 		return
 	fi
 

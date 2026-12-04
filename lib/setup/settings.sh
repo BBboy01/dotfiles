@@ -6,17 +6,18 @@ readonly DOTFILES_DIR="$SETUP_ROOT"
 readonly CONFIG_PATH="$HOME/.config"
 readonly BREW_PREFIX="/opt/homebrew"
 
+readonly COLOR_MUTED='\033[0;90m'
 readonly COLOR_TIMESTAMP='\033[0;36m'
 readonly COLOR_INFO='\033[0;32m'
 readonly COLOR_WARNING='\033[0;33m'
 readonly COLOR_ERROR='\033[0;31m'
 readonly COLOR_STATUS='\033[0;35m'
-readonly COLOR_MAIN='\033[0;34m'
+readonly COLOR_MAIN='\033[1;34m'
 readonly COLOR_TASK='\033[0;36m'
-readonly COLOR_CMD='\033[1;36m'
-readonly COLOR_ARG='\033[1;33m'
-readonly COLOR_PATH='\033[1;34m'
-readonly COLOR_ARROW='\033[1;37m'
+readonly COLOR_CMD="$COLOR_MUTED"
+readonly COLOR_ARG="$COLOR_MUTED"
+readonly COLOR_PATH="$COLOR_MUTED"
+readonly COLOR_ARROW="$COLOR_MUTED"
 readonly COLOR_GREEN='\033[1;32m'
 readonly COLOR_RESET='\033[0m'
 
@@ -48,6 +49,15 @@ MODULE_STATE_TOOLS="pending"
 ACTIVE_MODULE=""
 SUDO_KEEPALIVE_PID=""
 SUDO_AUTHENTICATED=false
+SETUP_RUN_STARTED=0
+SETUP_STAGE_INDEX=0
+SETUP_STAGE_TOTAL=0
+BREW_PREPARATION_SECONDS=0
+SETUP_NOTE_COUNT=0
+SETUP_NOTES=()
+ACTIVE_TASK=""
+ACTIVE_COMMAND=""
+FAILURE_REPORTED=false
 
 readonly -a SYSTEM_DEFAULTS=(
 	$'-g\t_HIHideMenuBar\t-bool\ttrue'
