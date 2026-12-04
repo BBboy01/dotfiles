@@ -270,14 +270,14 @@ Configure your Git username and email, and provide a signing key separately.
 
 | Tool | Action |
 | --- | --- |
-| Neovim | Clone `git@github.com:BBboy01/nvim.git` with submodules to `~/.config/nvim` |
+| Neovim | Clone `https://github.com/BBboy01/nvim.git` with submodules to `~/.config/nvim`; no SSH key is required |
 | tmux Plugin Manager (TPM) | Clone to `~/.tmux/plugins/tpm` |
 | tmux plugins | Run TPM's `bin/install_plugins` |
 | Rust | Install `rustup` through the official script (`-y --no-modify-path`) and set the default toolchain to `stable` |
 | mise | Run `mise reshim` to regenerate shims |
 | corepack | Run `corepack enable` |
 | pnpm | Run `corepack install -g pnpm@latest` |
-| RTK | Run `rtk init -g --codex` to initialize Codex integration |
+| RTK | Run `RTK_TELEMETRY_DISABLED=1 rtk init -g --codex` to initialize Codex integration without the telemetry consent prompt |
 | agent-browser | Run `agent-browser install` to install a browser |
 
 RTK and agent-browser require `link/.codex` to be linked to `~/.codex`. For the first run, use `./setup --config --tools`. Existing Neovim configuration and TPM installations are preserved.

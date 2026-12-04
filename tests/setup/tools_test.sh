@@ -113,7 +113,23 @@ assert_install_neovim_config_skips_existing_target() {
 	assert_file_contains "$stripped_log_file" "warn Neovim config already exists at "
 	assert_file_contains "$stripped_log_file" "$fake_home/.config/nvim"
 	assert_file_contains "$stripped_log_file" "skipping clone."
-	assert_file_not_contains "$stripped_log_file" "git clone --recurse-submodules https://github.com/BBBoy01/nvim $fake_home/.config/nvim"
+	assert_file_not_contains "$stripped_log_file" "git clone"
+}
+
+assert_install_neovim_config_does_not_require_ssh() {
+	local fake_home
+	fake_home=$(create_fixture neovim-public-clone)
+	HOME="$fake_home" bash -c '
+		source "$1/setup"
+		git() {
+			[[ "$#" == 4 && "$1" == clone && "$2" == --recurse-submodules ]] || return 1
+			[[ "$3" == https://github.com/BBboy01/nvim.git ]] || return 1
+			mkdir -p "$4"
+			printf "public config\n" > "$4/init.lua"
+		}
+		install_neovim_config
+		[[ -f "$HOME/.config/nvim/init.lua" ]]
+	' bash "$fake_home/.dotfiles" >"$TMP_DIR/neovim-public-clone.log"
 }
 
 assert_install_tmux_plugin_manager_skips_existing_target() {
@@ -307,6 +323,7 @@ assert_configure_tools_module_runs_current_developer_tooling_steps() {
 			printf 'step javascript\n' >> \"\$LOG_FILE\"
 		}
 		rtk() {
+			[[ \"\${RTK_TELEMETRY_DISABLED:-}\" == 1 ]] || return 1
 			test -L \"\$HOME/.codex\"
 			test \"\$HOME/.codex\" -ef \"\$DOTFILES_DIR/link/.codex\"
 			printf 'rtk %s\n' \"\$*\" >> \"\$LOG_FILE\"

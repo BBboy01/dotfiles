@@ -9,7 +9,7 @@ install_neovim_config() {
 		return
 	fi
 
-	execute_with_log git clone --recurse-submodules git@github.com:BBboy01/nvim.git "$CONFIG_PATH/nvim"
+	execute_with_log git clone --recurse-submodules https://github.com/BBboy01/nvim.git "$CONFIG_PATH/nvim"
 }
 
 install_tmux_plugin_manager() {
@@ -132,8 +132,8 @@ initialize_rtk_for_codex() {
 		fi
 	fi
 
-	log_task "Initializing RTK for Codex..."
-	execute_with_log rtk init -g --codex
+	log_task "Initializing RTK for Codex with telemetry disabled..."
+	RTK_TELEMETRY_DISABLED=1 execute_with_log rtk init -g --codex
 }
 
 install_agent_browser() {
