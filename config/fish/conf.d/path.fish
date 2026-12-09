@@ -4,4 +4,5 @@ fish_add_path $BUN_HOME/bin
 fish_add_path $PNPM_HOME
 fish_add_path $PNPM_HOME/bin
 fish_add_path $HOMEBREW_PREFIX/opt/ruby/bin
+fish_add_path $HOMEBREW_PREFIX/opt/imagemagick-full/bin
 fish_add_path $GOBIN

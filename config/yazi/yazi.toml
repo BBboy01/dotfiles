@@ -7,16 +7,27 @@ sort_by = "natural"
 
 [preview]
 wrap = "yes"
-max_width = 1500
-max_height = 1500
+max_width = 3000
+max_height = 3000
+
+[opener]
+extract = [
+  { run = "ouch d -- %s", desc = "Extract with ouch", for = "unix", block = true },
+]
+
+[tasks]
+image_alloc = 2147483648 # 2 GiB
 
 [plugin]
+prepend_preloaders = [
+  { url = "*.{arw,svg,svgz}", run = "magick" },
+]
 prepend_previewers = [
+  { url = "*.{arw,svg,svgz}", run = "magick" },
   { url = "*.md", run = 'piper -- CLICOLOR_FORCE=1 glow -w=$w -s=dark "$1"' },
-  { mime = "application/{*zip,tar,bzip2,7z*,rar,xz,zstd,java-archive}", run = "ouch" },
-  { mime = "image/{jpeg,png,webp}", run = "zoom 5" },
+  { mime = "application/{*zip,tar,bzip*,7z*,rar,xz,zstd,lzma,java-archive}", run = "ouch" },
 ]
 prepend_fetchers = [
-  { group = "git", id = "git", url = "*", run = "git" },
-  { group = "git", id = "git", url = "*/", run = "git" },
+  { group = "git", url = "*", run = "git" },
+  { group = "git", url = "*/", run = "git" },
 ]

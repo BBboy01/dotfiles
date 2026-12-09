@@ -7,8 +7,7 @@ brew "eza"
 brew "just" # command runner
 brew "genact" # nonsense activity generator -- pretend to be busy
 brew "glow"  # markdown renderer
-brew "imagemagick"  # image file processor
-brew "resvg"  # svg renderer for yazi
+brew "imagemagick-full"  # image file processor & SVG, RAW render
 brew "sox"  # audio file processor
 brew "ffmpeg"  # video file processor
 brew "wrk"  # HTTP benchmarking tool
