@@ -250,7 +250,7 @@ check_selected_commands() {
 	if [[ "$MODULE_GIT" == "true" ]]; then require_command git; fi
 	if [[ "$MODULE_TOOLS" == "true" ]]; then
 		local tool=""
-		for tool in git tmux curl mise corepack rtk agent-browser; do
+		for tool in git tmux curl mise corepack agent-browser; do
 			require_command "$tool"
 		done
 	fi

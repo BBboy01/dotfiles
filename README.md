@@ -289,9 +289,8 @@ Configure your Git username and email, and provide a signing key separately.
 | mise | Run `mise reshim` to regenerate shims |
 | corepack | Run `corepack enable` |
 | pnpm | Run `corepack install -g pnpm@latest` |
-| RTK | Run `RTK_TELEMETRY_DISABLED=1 rtk init -g --codex` to initialize Codex integration without the telemetry consent prompt |
 | agent-browser | Run `agent-browser install` to install a browser |
 
-RTK and agent-browser require `link/.codex` to be linked to `~/.codex`. For the first run, use `./setup --config --tools`. Existing Neovim configuration and TPM installations are preserved.
+agent-browser require `link/.codex` to be linked to `~/.codex`. For the first run, use `./setup --config --tools`. Existing Neovim configuration and TPM installations are preserved.
 
 </details>

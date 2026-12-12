@@ -27,7 +27,6 @@ assert_dry_run_tools_module_reports_preview_steps() {
 	assert_file_contains "$stripped_output" "Would execute: curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path"
 	assert_file_contains "$stripped_output" "Assuming rustup would be available at $fake_home/.cargo/bin/rustup after bootstrap"
 	assert_file_contains "$stripped_output" "Would execute: $fake_home/.cargo/bin/rustup default stable"
-	assert_file_contains "$stripped_output" "Would execute: rtk init -g --codex"
 	assert_file_contains "$stripped_output" "Would execute: agent-browser install"
 	assert_file_not_contains "$stripped_output" "yabai"
 	assert_file_not_contains "$stripped_output" "skhd"
@@ -322,12 +321,6 @@ assert_configure_tools_module_runs_current_developer_tooling_steps() {
 		setup_javascript_tooling() {
 			printf 'step javascript\n' >> \"\$LOG_FILE\"
 		}
-		rtk() {
-			[[ \"\${RTK_TELEMETRY_DISABLED:-}\" == 1 ]] || return 1
-			test -L \"\$HOME/.codex\"
-			test \"\$HOME/.codex\" -ef \"\$DOTFILES_DIR/link/.codex\"
-			printf 'rtk %s\n' \"\$*\" >> \"\$LOG_FILE\"
-		}
 		agent-browser() {
 			test -L \"\$HOME/.codex\"
 			test \"\$HOME/.codex\" -ef \"\$DOTFILES_DIR/link/.codex\"
@@ -350,33 +343,8 @@ assert_configure_tools_module_runs_current_developer_tooling_steps() {
 	assert_file_contains "$log_file" "step tmux-plugins"
 	assert_file_contains "$log_file" "step rust"
 	assert_file_contains "$log_file" "step javascript"
-	assert_file_contains "$log_file" "rtk init -g --codex"
 	assert_file_contains "$log_file" "agent-browser install"
 	assert_file_not_contains "$log_file" "luarocks --lua-version=5.1 install vusted"
-}
-
-assert_rtk_initialization_requires_codex_link() {
-	local fake_home
-	local log_file="$TMP_DIR/rtk-link-check.log"
-	fake_home=$(create_fixture rtk-link-check)
-	mkdir -p "$fake_home/.dotfiles/link/.codex" "$fake_home/.codex"
-
-	HOME="$fake_home" bash -c "
-		set -euo pipefail
-		source '$fake_home/.dotfiles/setup'
-		rtk() { printf 'rtk-called\n'; }
-		MODULE_CONFIG=false
-		initialize_rtk_for_codex
-		DRY_RUN=true
-		initialize_rtk_for_codex
-		MODULE_CONFIG=true
-		initialize_rtk_for_codex
-	" > "$log_file"
-
-	assert_file_contains "$log_file" "Skipping RTK initialization: link/.codex must be linked"
-	assert_file_not_contains "$log_file" "rtk-called"
-	assert_file_contains "$log_file" "Would execute:"
-	assert_file_contains "$log_file" "rtk init -g --codex"
 }
 
 assert_agent_browser_installation_requires_codex_link() {

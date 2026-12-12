@@ -19,12 +19,9 @@ assert_setup_supports_arbitrary_repository_path() {
 	test "$(readlink "$fixture_home/.codex")" = "$fixture_repo/link/.codex"
 	HOME="$fixture_home" bash -c '
 		source "$1/setup"
-		rtk() { printf "rtk-called\n"; }
 		agent-browser() { printf "browser-called\n"; }
-		initialize_rtk_for_codex
 		install_agent_browser
 	' bash "$fixture_repo" > "$output_file"
-	assert_file_contains "$output_file" 'rtk-called'
 	assert_file_contains "$output_file" 'browser-called'
 	test ! -e "$fixture_home/.dotfiles"
 }
@@ -111,7 +108,7 @@ assert_partial_tools_summary() {
 		source '$ROOT_DIR/setup'
 		disable_all_modules
 		MODULE_TOOLS=true
-		initialize_rtk_for_codex
+		install_agent_browser
 		finalize_setup
 	" > "$TMP_DIR/partial-tools.log"
 	assert_file_contains "$TMP_DIR/partial-tools.log" 'Developer Tooling: partial'

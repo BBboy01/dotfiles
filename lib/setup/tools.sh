@@ -123,19 +123,6 @@ setup_javascript_tooling() {
 	execute_with_log corepack install -g pnpm@latest
 }
 
-initialize_rtk_for_codex() {
-	if [[ ! -L "$HOME/.codex" || ! "$HOME/.codex" -ef "$DOTFILES_DIR/link/.codex" ]]; then
-		if [[ "$DRY_RUN" != "true" || "$MODULE_CONFIG" != "true" || ! -d "$DOTFILES_DIR/link/.codex" ]]; then
-			log_warn "Skipping RTK initialization: link/.codex must be linked to ~/.codex first. Run ./setup --config before ./setup --tools."
-			set_module_state tools partial
-			return
-		fi
-	fi
-
-	log_task "Initializing RTK for Codex with telemetry disabled..."
-	RTK_TELEMETRY_DISABLED=1 execute_with_log rtk init -g --codex
-}
-
 install_agent_browser() {
 	if [[ ! -L "$HOME/.codex" || ! "$HOME/.codex" -ef "$DOTFILES_DIR/link/.codex" ]]; then
 		if [[ "$DRY_RUN" != "true" || "$MODULE_CONFIG" != "true" || ! -d "$DOTFILES_DIR/link/.codex" ]]; then
@@ -160,6 +147,5 @@ configure_tools_module() {
 	install_tmux_plugins
 	install_rust_toolchain
 	setup_javascript_tooling
-	initialize_rtk_for_codex
 	install_agent_browser
 }
