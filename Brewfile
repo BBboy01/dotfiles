@@ -85,7 +85,7 @@ cask "productdevbook/tap/portkiller", trusted: true
 cask "clash-verge-rev"
 cask "keka"
 cask "typora"
-cask "ardia-browser/tap/ardia", trusted: true
+cask "ardia"
 cask "ladybird"
 cask "firefox@developer-edition"
 cask "google-chrome"
