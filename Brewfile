@@ -69,6 +69,7 @@ cask "claude-code"
 cask "anomalyco/tap/hex", trusted: true # voice to text
 cask "tailscale-app"
 cask "ghostty"
+cask "rex-app"
 cask "kitty"
 cask "neovide-app"
 cask "zed"
