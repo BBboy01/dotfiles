@@ -1,6 +1,8 @@
 disableStartupPopups: true
+update:
+  method: "never"
 os:
-  editPreset: 'nvim'
+  editPreset: "nvim"
 git:
   diffRenderers:
     - command: difft --color=always
