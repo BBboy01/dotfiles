@@ -60,3 +60,9 @@ set -gx HOMEBREW_REPOSITORY /opt/homebrew
 set -gx MANPATH /opt/homebrew/share/man $MANPATH
 ! set -q INFOPATH; and set INFOPATH ''
 set -gx INFOPATH /opt/homebrew/share/info $INFOPATH
+
+# =============================================================================
+# ANDROID STUDIO CONFIGURATION
+# =============================================================================
+
+set -gx ANDROID_HOME $HOME/Library/Android/sdk
