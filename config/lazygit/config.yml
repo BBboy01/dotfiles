@@ -1,6 +1,6 @@
 disableStartupPopups: true
 update:
-  method: "never"
+  days: 0
 os:
   editPreset: "nvim"
 git:
