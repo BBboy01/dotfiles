@@ -15,6 +15,7 @@ brew "flamegraph"  # convert profile log to flamegraph
 brew "ouch"  # compressing and decompressing
 brew "caddy" # web server with automatic HTTPS (mordern nginx)
 brew "exiftool"
+brew "jadx" # Producing Java source code from Android Dex and APK files
 brew "fish"
 brew "starship"
 brew "jq"
